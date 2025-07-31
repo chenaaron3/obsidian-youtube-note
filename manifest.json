@@ -12,11 +12,6 @@
     "host_permissions": [
         "*://*.youtube.com/*"
     ],
-    "externally_connectable": {
-        "matches": [
-            "*://localhost/*"
-        ]
-    },
     "web_accessible_resources": [
         {
             "resources": [
@@ -28,9 +23,13 @@
         }
     ],
     "background": {
-        "service_worker": "dist/background.js"
+        "service_worker": "dist/background.js",
+        "type": "module"
     },
     "options_page": "options.html",
+    "action": {
+        "default_popup": "popup.html"
+    },
     "content_scripts": [
         {
             "matches": [
@@ -42,12 +41,19 @@
         }
     ],
     "commands": {
-        "create-note": {
+        "quick-clip": {
             "suggested_key": {
                 "mac": "Command+Shift+Y",
                 "default": "Ctrl+Shift+Y"
             },
-            "description": "Create a new note in Obsidian"
+            "description": "Quick clip - directly create note in Obsidian"
+        },
+        "open-clipper": {
+            "suggested_key": {
+                "mac": "Alt+Shift+Y",
+                "default": "Alt+Shift+Y"
+            },
+            "description": "Open Obsidian Clipper menu"
         }
     }
 }

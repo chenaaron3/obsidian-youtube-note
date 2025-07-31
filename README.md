@@ -4,15 +4,27 @@ A Chrome extension that creates notes in Obsidian from YouTube videos using the 
 
 ## Features
 
-- **Hotkey Support**: Press `Cmd+Shift+Y` to create a note instantly
-- **Seamless Launch**: Same mechanism as official Obsidian Web Clipper
-- **YouTube Integration**: Automatically extracts video title, current timestamp, and URL with timestamp when on YouTube
-- **Direct Obsidian Launch**: Uses proven approach from official extension
-- **Customizable Template**: Configurable note template with variables
-- **Vault & Folder Support**: Specify target vault and folder for notes
-- **Modern React UI**: Beautiful overlay interface with dark theme
-- **TypeScript**: Full type safety and modern development experience
-- **Obsidian Integration**: Seamlessly integrates with your Obsidian vault
+### 🚀 Quick Clip Mode
+
+- **Hotkey**: Press `Cmd+Shift+Y` (Mac) or `Ctrl+Shift+Y` (Windows/Linux) to instantly create a note from the current YouTube video
+- **Direct Integration**: Creates the note immediately without any prompts or confirmation dialogs
+- **Perfect for**: Quick note-taking during video watching
+
+### 📝 Obsidian Clipper Mode
+
+- **Hotkey**: Press `Option+Shift+Y` (Mac) or `Alt+Shift+Y` (Windows/Linux) to open the clipper menu
+- **Extension Icon**: Click the extension icon to open the same clipper menu
+- **Editable Interface**: Review and customize filename, note content, and template before creating
+- **Perfect for**: When you want to review and edit before saving
+
+### 🎥 YouTube Integration
+
+- **Automatic Data Extraction**: Gets video title, timestamp, URL, author, and description
+- **Configurable Templates**: Customize note templates with variables like `{{title}}`, `{{url}}`, `{{date}}`, `{{timestamp}}`, `{{totalTime}}`, `{{currentTime}}`, `{{author}}`, `{{published}}`, `{{description}}`, and `{{video}}`
+- **Video Embedding**: Automatically embeds YouTube videos with timestamp support
+- **Obsidian Integration**: Direct integration with Obsidian using the Advanced URI plugin
+- **Modern UI**: Beautiful React-based popup interface for clipper mode
+- **Settings Management**: Easy configuration through the extension options page
 
 ## Development Setup
 
@@ -85,13 +97,6 @@ The extension creates notes in Obsidian using the **exact same mechanism** as th
 - **Protocol handler registration**: Registers as handler during installation
 - **Seamless operation**: One-time permission, then no dialogs
 
-### **React Overlay Interface**
-
-- **Modern UI**: Beautiful dark-themed overlay similar to official Web Clipper
-- **Template Selection**: Choose from Default, Minimal, or Detailed templates
-- **Properties Panel**: Collapsible metadata section
-- **Settings Integration**: Direct access to extension settings
-
 ### **YouTube Data Extraction**
 
 - **Video Title**: Extracted from YouTube page
@@ -116,6 +121,7 @@ Use these variables in your note template:
 - `{{timestamp}}` - Current video timestamp (MM:SS)
 - `{{totalTime}}` - Total video duration (MM:SS)
 - `{{currentTime}}` - Current time in seconds
+- `{{video}}` - Embedded YouTube video with timestamp
 
 ### Default Template
 
@@ -125,6 +131,10 @@ Use these variables in your note template:
 **Timestamp:** {{timestamp}} / {{totalTime}}
 **URL:** {{url}}
 **Date:** {{date}}
+
+## Video
+
+{{video}}
 
 ## Notes
 ```
@@ -149,20 +159,28 @@ The extension uses the Advanced URI plugin to create notes in Obsidian.
 
 ## Usage
 
-### Basic Usage
-
-1. **Press `Cmd+Shift+Y`** (Mac) or `Ctrl+Shift+Y` (Windows/Linux)
-2. The extension will show an overlay interface
-3. **Review and customize** the note content
-4. **Click "Add to Obsidian"** to create the note
-
-### YouTube Integration
+### 🚀 Quick Clip Mode (Instant Note Creation)
 
 1. **Navigate to any YouTube video**
 2. **Play the video** and pause at the desired timestamp
-3. **Press `Cmd+Shift+Y`**
-4. **Customize** the note in the overlay interface
+3. **Press `Cmd+Shift+Y`** (Mac) or `Ctrl+Shift+Y` (Windows/Linux)
+4. **The note is created instantly** in Obsidian with the current video data
+
+**Perfect for**: Quick note-taking during video watching without interruption
+
+### 📝 Obsidian Clipper Mode (Editable Interface)
+
+1. **Navigate to any YouTube video**
+2. **Play the video** and pause at the desired timestamp
+3. **Press `Option+Shift+Y`** (Mac) or `Alt+Shift+Y` (Windows/Linux) **OR** click the extension icon
+4. **Review and customize** the filename and note content in the popup interface
 5. **Click "Add to Obsidian"** to create the note
+
+**Perfect for**: When you want to review and edit the note before saving
+
+### 🎥 Video Embedding
+
+Both modes include embedded YouTube videos that start at the exact timestamp where you paused. This allows you to watch the video directly within Obsidian!
 
 ### Note Format
 
@@ -174,6 +192,10 @@ The extension creates notes in this format:
 **Timestamp:** 05:30 / 12:45
 **URL:** https://youtube.com/watch?v=...&t=330
 **Date:** 2024-01-15
+
+## Video
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/VIDEO_ID?start=330" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
 ## Notes
 
@@ -189,11 +211,13 @@ _Created by Obsidian Note Creator Extension_
 ```
 obsidian-note/
 ├── src/
-│   ├── background.ts      # Background script (TypeScript)
-│   ├── overlay.tsx        # React overlay component
+│   ├── background.ts      # Background script (handles hotkeys)
+│   ├── popup.tsx          # React popup component (clipper mode)
 │   ├── options.tsx        # React options page
-│   └── content.ts         # Content script
+│   ├── content.ts         # Content script (minimal)
+│   └── utils.ts           # Shared utilities (video extraction, templates)
 ├── dist/                  # Built files (generated)
+├── popup.html            # Popup HTML
 ├── options.html           # Options page HTML
 ├── manifest.json          # Extension manifest
 ├── vite.config.ts         # Vite configuration
@@ -268,10 +292,12 @@ If the REST API fails, the extension will automatically fall back to the URI met
 ```
 obsidian-note/
 ├── manifest.json      # Extension configuration
-├── src/background.ts  # Background script (handles hotkeys and API calls)
-├── src/overlay.tsx    # React overlay component
+├── src/background.ts  # Background script (handles hotkeys)
+├── src/popup.tsx      # React popup component (clipper mode)
 ├── src/options.tsx    # React options page
-├── src/content.ts     # Content script
+├── src/content.ts     # Content script (minimal)
+├── src/utils.ts       # Shared utilities (video extraction, templates)
+├── popup.html         # Popup HTML
 ├── options.html       # Options page HTML
 ├── dist/              # Built files
 ├── vite.config.ts     # Vite build configuration

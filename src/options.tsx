@@ -16,6 +16,10 @@ const DEFAULT_SETTINGS: Settings = {
 **URL:** {{url}}
 **Date:** {{date}}
 
+## Video
+
+{{video}}
+
 ## Notes
 
 `,
@@ -93,7 +97,7 @@ const OptionsPage: React.FC = () => {
                             <div className="mt-4 p-4 bg-gray-50 rounded-md">
                                 <h4 className="text-sm font-medium text-gray-700 mb-2">Available Variables:</h4>
                                 <div className="flex flex-wrap gap-2">
-                                    {['{{title}}', '{{url}}', '{{date}}', '{{timestamp}}', '{{totalTime}}', '{{currentTime}}'].map((variable) => (
+                                    {['{{title}}', '{{url}}', '{{date}}', '{{timestamp}}', '{{totalTime}}', '{{currentTime}}', '{{video}}'].map((variable) => (
                                         <span
                                             key={variable}
                                             className="inline-block bg-gray-200 px-2 py-1 rounded text-xs font-mono"

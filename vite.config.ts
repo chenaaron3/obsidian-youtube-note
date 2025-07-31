@@ -10,13 +10,15 @@ export default defineConfig({
       input: {
         background: resolve(__dirname, "src/background.ts"),
         options: resolve(__dirname, "src/options.tsx"),
-        overlay: resolve(__dirname, "src/overlay.tsx"),
         content: resolve(__dirname, "src/content.ts"),
+        popup: resolve(__dirname, "src/popup.tsx"),
+        utils: resolve(__dirname, "src/utils.ts"),
       },
       output: {
         entryFileNames: "[name].js",
         chunkFileNames: "[name].js",
         assetFileNames: "[name].[ext]",
+        format: "es", // ES modules work fine for Chrome extension service workers
       },
     },
     outDir: "dist",
