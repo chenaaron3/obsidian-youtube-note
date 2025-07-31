@@ -1,0 +1,43 @@
+{
+    "manifest_version": 3,
+    "name": "Obsidian Note Creator",
+    "version": "1.0",
+    "description": "Create notes in Obsidian from YouTube videos with Cmd+Shift+Y",
+    "permissions": [
+        "activeTab",
+        "tabs",
+        "storage",
+        "scripting"
+    ],
+    "host_permissions": [
+        "*://*.youtube.com/*"
+    ],
+    "externally_connectable": {
+        "matches": [
+            "*://localhost/*"
+        ]
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "*.js"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "options_page": "options.html",
+    "commands": {
+        "create-note": {
+            "suggested_key": {
+                "mac": "Command+Shift+Y",
+                "default": "Ctrl+Shift+Y"
+            },
+            "description": "Create a new note in Obsidian"
+        }
+    }
+}
