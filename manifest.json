@@ -28,9 +28,19 @@
         }
     ],
     "background": {
-        "service_worker": "background.js"
+        "service_worker": "dist/background.js"
     },
     "options_page": "options.html",
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*.youtube.com/*"
+            ],
+            "js": [
+                "dist/content.js"
+            ]
+        }
+    ],
     "commands": {
         "create-note": {
             "suggested_key": {

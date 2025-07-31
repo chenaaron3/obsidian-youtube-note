@@ -1,6 +1,6 @@
 # Obsidian Note Creator Chrome Extension
 
-A Chrome extension that creates notes in Obsidian from YouTube videos using the hotkey `Cmd+Shift+Y` (Mac) or `Ctrl+Shift+Y` (Windows/Linux). The extension extracts video metadata and creates notes using the same mechanism as the official Obsidian Web Clipper.
+A Chrome extension that creates notes in Obsidian from YouTube videos using the hotkey `Cmd+Shift+Y` (Mac) or `Ctrl+Shift+Y` (Windows/Linux). Built with **React + TypeScript + Vite** for a modern development experience.
 
 ## Features
 
@@ -10,13 +10,56 @@ A Chrome extension that creates notes in Obsidian from YouTube videos using the 
 - **Direct Obsidian Launch**: Uses proven approach from official extension
 - **Customizable Template**: Configurable note template with variables
 - **Vault & Folder Support**: Specify target vault and folder for notes
+- **Modern React UI**: Beautiful overlay interface with dark theme
+- **TypeScript**: Full type safety and modern development experience
 - **Obsidian Integration**: Seamlessly integrates with your Obsidian vault
+
+## Development Setup
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- Chrome browser
+
+### Installation
+
+1. **Clone/Download** this repository
+2. **Install dependencies**:
+
+   ```bash
+   npm install
+   ```
+
+3. **Build the extension**:
+
+   ```bash
+   npm run build
+   ```
+
+4. **Load in Chrome**:
+   - Open Chrome and go to `chrome://extensions/`
+   - Enable **Developer Mode**
+   - Click **"Load unpacked"** and select this folder
+   - The extension should now appear in your extensions list
+
+### Development Commands
+
+```bash
+# Build for production
+npm run build
+
+# Development mode with hot reload (for options page)
+npm run dev
+
+# Preview built extension
+npm run preview
+```
 
 ## Installation
 
 ### Method 1: Load Unpacked Extension (Recommended for Development)
 
-1. **Download/Clone** this repository to your local machine
+1. **Build the extension** (see Development Setup above)
 2. **Open Chrome** and go to `chrome://extensions/`
 3. **Enable Developer Mode** by toggling the switch in the top right
 4. **Click "Load unpacked"** and select the folder containing this extension
@@ -41,56 +84,42 @@ The extension creates notes in Obsidian using the **exact same mechanism** as th
 - **Same as official Web Clipper**: Uses `obsidian://` URIs with programmatic link clicks
 - **Protocol handler registration**: Registers as handler during installation
 - **Seamless operation**: One-time permission, then no dialogs
-- **Proven approach**: Uses the official extension's proven method
 
-## Permission System
+### **React Overlay Interface**
 
-### **First Time Setup**
+- **Modern UI**: Beautiful dark-themed overlay similar to official Web Clipper
+- **Template Selection**: Choose from Default, Minimal, or Detailed templates
+- **Properties Panel**: Collapsible metadata section
+- **Settings Integration**: Direct access to extension settings
 
-When you first use the extension, Chrome will show a permission dialog (same as the official Web Clipper):
+### **YouTube Data Extraction**
 
-```
-"A website wants to open this application"
-[Allow] [Cancel]
-```
-
-**Click "Allow"** to grant permission. This permission will be remembered and you won't see the dialog again.
-
-### **Why the Dialog Appears**
-
-This is the **exact same dialog** that appears with the [official Obsidian Web Clipper](https://github.com/obsidianmd/obsidian-clipper). Chrome shows this dialog as a security measure when any extension tries to launch external applications.
-
-### **How to Grant Permanent Permission**
-
-1. **Click "Allow"** when the dialog appears
-2. **Chrome will remember** this permission for future uses
-3. **No more dialogs** will appear for this extension
-
-This is the standard security model used by all browser extensions that launch external applications, including the official Obsidian Web Clipper.
+- **Video Title**: Extracted from YouTube page
+- **Current Timestamp**: Captures exact video position
+- **Video URL**: Includes timestamp for direct linking
+- **Template Variables**: Dynamic content replacement
 
 ## Configuration
 
 ### Accessing Options
 
-1. **Open Chrome** and go to `chrome://extensions/`
-2. **Find "Obsidian Note Creator"** in your extensions list
-3. **Click "Details"** or the **three dots menu**
-4. **Click "Extension options"** to open the configuration page
+1. **Right-click** the extension icon in Chrome
+2. **Select "Options"** or go to `chrome://extensions/` and click "Details" → "Extension options"
 
-### Template Configuration
+### Template Variables
 
-The extension uses a customizable template for note creation. You can use the following variables:
+Use these variables in your note template:
 
-- `{{title}}` - YouTube video title
-- `{{url}}` - Video URL with current timestamp
-- `{{date}}` - Current date (YYYY-MM-DD format)
-- `{{timestamp}}` - Current video timestamp (formatted as MM:SS)
-- `{{totalTime}}` - Total video duration (formatted as MM:SS)
-- `{{currentTime}}` - Current video timestamp in seconds
+- `{{title}}` - Video title
+- `{{url}}` - Video URL with timestamp
+- `{{date}}` - Current date
+- `{{timestamp}}` - Current video timestamp (MM:SS)
+- `{{totalTime}}` - Total video duration (MM:SS)
+- `{{currentTime}}` - Current time in seconds
 
 ### Default Template
 
-```
+```markdown
 # {{title}}
 
 **Timestamp:** {{timestamp}} / {{totalTime}}
@@ -98,7 +127,6 @@ The extension uses a customizable template for note creation. You can use the fo
 **Date:** {{date}}
 
 ## Notes
-
 ```
 
 ### Vault & Folder Settings
@@ -124,20 +152,17 @@ The extension uses the Advanced URI plugin to create notes in Obsidian.
 ### Basic Usage
 
 1. **Press `Cmd+Shift+Y`** (Mac) or `Ctrl+Shift+Y` (Windows/Linux)
-2. The extension will create a note in your Obsidian vault
-3. Check the console for status messages
+2. The extension will show an overlay interface
+3. **Review and customize** the note content
+4. **Click "Add to Obsidian"** to create the note
 
 ### YouTube Integration
 
 1. **Navigate to any YouTube video**
 2. **Play the video** and pause at the desired timestamp
 3. **Press `Cmd+Shift+Y`**
-4. The extension will create a note with:
-   - Video title
-   - Current timestamp
-   - Video URL
-   - Current date
-   - Template for your notes
+4. **Customize** the note in the overlay interface
+5. **Click "Add to Obsidian"** to create the note
 
 ### Note Format
 
@@ -147,7 +172,7 @@ The extension creates notes in this format:
 # Video Title
 
 **Timestamp:** 05:30 / 12:45
-**URL:** https://youtube.com/watch?v=...
+**URL:** https://youtube.com/watch?v=...&t=330
 **Date:** 2024-01-15
 
 ## Notes
@@ -157,6 +182,23 @@ The extension creates notes in this format:
 ---
 
 _Created by Obsidian Note Creator Extension_
+```
+
+## Project Structure
+
+```
+obsidian-note/
+├── src/
+│   ├── background.ts      # Background script (TypeScript)
+│   ├── overlay.tsx        # React overlay component
+│   ├── options.tsx        # React options page
+│   └── content.ts         # Content script
+├── dist/                  # Built files (generated)
+├── options.html           # Options page HTML
+├── manifest.json          # Extension manifest
+├── vite.config.ts         # Vite configuration
+├── tsconfig.json          # TypeScript configuration
+└── package.json           # Dependencies and scripts
 ```
 
 ## Chrome Extension Localhost Access
@@ -189,6 +231,13 @@ _Created by Obsidian Note Creator Extension_
 - Check that the extension is enabled in `chrome://extensions/`
 - Verify that the hotkey is not conflicting with other extensions
 - Check Chrome's console for any error messages
+- Ensure the extension is built (`npm run build`)
+
+### Build Issues
+
+- **TypeScript errors**: Run `npm run build` to see detailed error messages
+- **Missing dependencies**: Run `npm install` to install all required packages
+- **Vite build failures**: Check that all source files are properly formatted
 
 ### Local REST API Issues
 
@@ -197,16 +246,6 @@ _Created by Obsidian Note Creator Extension_
 - **Wrong port**: Check the port in Local REST API settings (default: 27123)
 - **Firewall blocking**: Ensure localhost:27123 is not blocked
 - **Obsidian not running**: Make sure Obsidian is open and running
-- **API key not set**: The extension will prompt you for an API key on first use
-- **Invalid API key**: Check that the API key matches the one in Local REST API settings
-- **401 Unauthorized**: Your API key is invalid or expired - try setting it again
-- **"Failed to fetch" error**:
-  - Check if Obsidian is running with Local REST API enabled
-  - Verify the API is running on port 27123
-  - Try accessing `http://localhost:27123/vault/` in your browser
-  - Check if your firewall is blocking localhost connections
-  - Ensure the extension has permission to access localhost
-  - Run `debugLocalhostAccess()` in the console for detailed diagnostics
 
 ### Fallback to URI Method
 
@@ -229,65 +268,34 @@ If the REST API fails, the extension will automatically fall back to the URI met
 ```
 obsidian-note/
 ├── manifest.json      # Extension configuration
-├── background.js      # Background script (handles hotkeys and API calls)
-├── README.md          # This file
-└── icon*.png          # Extension icons (optional)
+├── src/background.ts  # Background script (handles hotkeys and API calls)
+├── src/overlay.tsx    # React overlay component
+├── src/options.tsx    # React options page
+├── src/content.ts     # Content script
+├── options.html       # Options page HTML
+├── dist/              # Built files
+├── vite.config.ts     # Vite build configuration
+├── tsconfig.json      # TypeScript configuration
+└── package.json       # Dependencies and scripts
 ```
 
-### API Endpoints Used
+### Key Technologies
 
-- `POST http://localhost:27123/vault/create` - Create a new note
-- Fallback: `obsidian://adv-uri?filepath=...&data=...` - URI method
+- **React 19**: Modern UI components with hooks
+- **TypeScript**: Full type safety
+- **Vite**: Fast build tool and development server
+- **Tailwind CSS**: Utility-first CSS framework
+- **Chrome Extension APIs**: Manifest V3
 
-### Modifying the Extension
+### Contributing
 
-- **Change Hotkey**: Edit the `commands` section in `manifest.json`
-- **Modify Note Format**: Edit the `extractVideoDataInline()` function in `background.js`
-- **Change API Port**: Update the `apiBase` variable in `createNoteWithAPI()`
-- **Add Features**: Extend the background script for more functionality
-
-### Debugging Commands
-
-You can run these commands in the Chrome DevTools console to debug issues:
-
-```javascript
-// Test API connectivity
-testAPIConnection().then((result) => console.log("API test result:", result));
-
-// Debug localhost access
-debugLocalhostAccess();
-
-// Check stored API key
-chrome.storage.sync
-  .get(["obsidianApiKey"])
-  .then((result) =>
-    console.log(
-      "Stored key:",
-      result.obsidianApiKey
-        ? "***" + result.obsidianApiKey.slice(-4)
-        : "Not set"
-    )
-  );
-
-// Test basic fetch to localhost
-fetch("http://localhost:27123/vault/")
-  .then((r) => console.log("Fetch result:", r.status))
-  .catch((e) => console.log("Fetch error:", e));
-```
-
-## Future Enhancements
-
-- [ ] Batch note creation
-- [ ] Custom note templates
-- [ ] Support for other video platforms
-- [ ] Integration with YouTube playlists
-- [ ] Advanced file organization
-- [ ] Template variables and metadata
+1. **Fork** the repository
+2. **Create** a feature branch
+3. **Make** your changes
+4. **Build** the extension (`npm run build`)
+5. **Test** thoroughly
+6. **Submit** a pull request
 
 ## License
 
-This project is open source. Feel free to modify and distribute as needed.
-
-## Support
-
-If you encounter issues or have feature requests, please create an issue in the repository.
+This project is open source and available under the MIT License.
