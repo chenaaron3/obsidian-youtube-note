@@ -11,19 +11,27 @@ const ObsidianPopup: React.FC = () => {
     const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
     const [customNote, setCustomNote] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isYouTubeWatch, setIsYouTubeWatch] = useState<boolean | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     useEffect(() => {
         loadSettingsData();
-        checkLoadingMode();
+        checkYouTubeURL();
     }, []);
+
+    useEffect(() => {
+        // Only generate note if on youtube
+        if (isYouTubeWatch === true) {
+            checkLoadingMode();
+        }
+    }, [isYouTubeWatch]);
 
     useEffect(() => {
         // Auto-focus the textarea when component mounts
         if (textareaRef.current) {
             textareaRef.current.focus();
         }
-    }, []);
+    }, [isYouTubeWatch, isLoading]);
 
     // Handle keyboard shortcuts
     useEffect(() => {
@@ -61,7 +69,6 @@ const ObsidianPopup: React.FC = () => {
                 // Clear the flag and start in loading mode
                 await chrome.storage.local.remove(['popupLoadingMode']);
                 setIsLoading(true);
-
                 // Automatically start the note creation process
                 setTimeout(() => {
                     createNoteInObsidian();
@@ -71,6 +78,17 @@ const ObsidianPopup: React.FC = () => {
             }
         } catch (error) {
             console.error('Error checking loading mode:', error);
+        }
+    };
+
+    const checkYouTubeURL = async () => {
+        try {
+            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            const isYouTube = tab.url?.includes('youtube.com/watch') || false;
+            setIsYouTubeWatch(isYouTube);
+        } catch (error) {
+            console.error('Error checking YouTube URL:', error);
+            setIsYouTubeWatch(false);
         }
     };
 
@@ -138,6 +156,68 @@ const ObsidianPopup: React.FC = () => {
                 <div className="flex flex-col flex-1 justify-center items-center p-4">
                     <div className="mb-4 w-12 h-12 rounded-full border-4 border-gray-700 animate-spin border-t-purple-500"></div>
                     <p className="mb-2 text-lg font-medium text-white">Creating Your Note...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Not on YouTube watch page
+    if (isYouTubeWatch === false) {
+        return (
+            <div className="flex flex-col w-96 h-96 text-white bg-gray-900">
+                {/* Top Bar */}
+                <div className="flex justify-between items-center p-4 border-b border-gray-700">
+                    <h1 className="text-lg font-bold text-white">Add to Obsidian</h1>
+                    <button
+                        onClick={openOptions}
+                        className="text-gray-400 transition-colors hover:text-white"
+                        title="Settings"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                </div>
+
+                {/* Message Content */}
+                <div className="flex flex-col flex-1 justify-center items-center p-4 text-center">
+                    <div className="mb-4 text-red-400">
+                        <svg className="mx-auto w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.854-.833-2.598 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                        </svg>
+                    </div>
+                    <h2 className="mb-2 text-xl font-bold text-white">Not on YouTube</h2>
+                    <p className="text-gray-400">
+                        Please navigate to a YouTube video page (youtube.com/watch) to use this extension.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    // Still checking URL
+    if (isYouTubeWatch === null) {
+        return (
+            <div className="flex flex-col w-96 h-96 text-white bg-gray-900">
+                {/* Top Bar */}
+                <div className="flex justify-between items-center p-4 border-b border-gray-700">
+                    <h1 className="text-lg font-bold text-white">Add to Obsidian</h1>
+                    <button
+                        onClick={openOptions}
+                        className="text-gray-400 transition-colors hover:text-white"
+                        title="Settings"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.50 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                </div>
+
+                {/* Loading Content */}
+                <div className="flex flex-col flex-1 justify-center items-center p-4">
+                    <div className="mb-4 w-8 h-8 rounded-full border-4 border-gray-700 animate-spin border-t-purple-500"></div>
                 </div>
             </div>
         );

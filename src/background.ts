@@ -42,7 +42,7 @@ async function openClipperMenu() {
       currentWindow: true,
     });
 
-    if (tab.id && tab.url?.includes("youtube.com")) {
+    if (tab.id) {
       try {
         // Open the popup programmatically
         await chrome.action.openPopup();
@@ -82,7 +82,7 @@ async function openClipperMenuInLoadingMode() {
       title: tab?.title,
     });
 
-    if (tab.id && tab.url?.includes("youtube.com")) {
+    if (tab.id) {
       // Store a flag to indicate loading mode
       await chrome.storage.local.set({ popupLoadingMode: true });
       console.log("💾 Loading mode flag set");
