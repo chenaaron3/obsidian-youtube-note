@@ -1,4 +1,5 @@
 // Shared utilities for Obsidian Note Creator Chrome Extension
+import { extractVideoIdFromUrl, getTranscript } from './transcript.js';
 
 export interface VideoData {
   title: string;
@@ -9,12 +10,16 @@ export interface VideoData {
   author: string;
   published: string;
   description: string;
+  transcript: string;
 }
 
 export interface Settings {
   template: string;
   vault: string;
   folder: string;
+  transcriptDuration: number;
+  appendToExisting: boolean;
+  useDailyNote: boolean;
 }
 
 export interface NoteData {
@@ -23,22 +28,21 @@ export interface NoteData {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  template: `# {{title}}
-
-**Source:** {{url}}
-**Author:** {{author}}
-**Published:** {{published}}
-**Timestamp:** {{timestamp}}
-
-## Notes
-
+  template: `# Clip at {{timestamp}}
+**Timestamp:** {{timestamp}} / {{totalTime}}
+**URL:** {{url}}
+**Date:** {{date}}
+## Video
 {{video}}
-
-## Description
-
-{{description}}`,
+## Transcript
+{{transcript}}
+## My Notes
+{{note}}`,
   vault: "",
-  folder: "",
+  folder: "YoutubeClips",
+  transcriptDuration: 15,
+  appendToExisting: true,
+  useDailyNote: false,
 };
 
 // Helper function for formatting time
@@ -188,6 +192,7 @@ export function extractVideoDataInline(): VideoData {
     author,
     published,
     description,
+    transcript: "", // Will be populated later
   };
 
   console.log("✅ Extracted video data:", result);
@@ -197,7 +202,8 @@ export function extractVideoDataInline(): VideoData {
 // Process template with video data
 export function processTemplate(
   template: string,
-  videoData: VideoData
+  videoData: VideoData,
+  customNote?: string
 ): string {
   let content = template;
 
@@ -224,6 +230,14 @@ export function processTemplate(
     /\{\{video\}\}/g,
     generateEmbeddedVideo(videoData.url, videoData.currentTime)
   );
+  content = content.replace(/\{\{note\}\}/g, customNote || "");
+
+  // Handle transcript - only show if transcript content exists
+  if (videoData.transcript && videoData.transcript.trim()) {
+    content = content.replace(/\{\{transcript\}\}/g, `${videoData.transcript}`);
+  } else {
+    content = content.replace(/\{\{transcript\}\}/g, "");
+  }
 
   return content;
 }
@@ -231,22 +245,46 @@ export function processTemplate(
 // Create note data from video data and settings
 export function createNoteData(
   videoData: VideoData,
-  settings: Settings
+  settings: Settings,
+  customNote?: string
 ): NoteData {
   const safeTitle = sanitizeFilename(videoData.title);
-  const filename = `${safeTitle}-${videoData.currentTime}`;
-  const content = processTemplate(settings.template, videoData);
+  const filename = safeTitle;
+  const content = processTemplate(settings.template, videoData, customNote);
 
   return { filename, content };
 }
 
 // Load settings from chrome storage
 export async function loadSettings(): Promise<Settings> {
-  const result = await chrome.storage.sync.get(["template", "vault", "folder"]);
+  const result = await chrome.storage.sync.get([
+    "template",
+    "vault",
+    "folder",
+    "transcriptDuration",
+    "appendToExisting",
+    "useDailyNote",
+  ]);
+
+  // Validate transcript duration
+  let transcriptDuration =
+    result.transcriptDuration || DEFAULT_SETTINGS.transcriptDuration;
+  if (transcriptDuration < 1) transcriptDuration = 1;
+  if (transcriptDuration > 60) transcriptDuration = 60;
+
   return {
     template: result.template || DEFAULT_SETTINGS.template,
     vault: result.vault || DEFAULT_SETTINGS.vault,
     folder: result.folder || DEFAULT_SETTINGS.folder,
+    transcriptDuration,
+    appendToExisting:
+      result.appendToExisting !== undefined
+        ? result.appendToExisting
+        : DEFAULT_SETTINGS.appendToExisting,
+    useDailyNote:
+      result.useDailyNote !== undefined
+        ? result.useDailyNote
+        : DEFAULT_SETTINGS.useDailyNote,
   };
 }
 
@@ -255,29 +293,50 @@ export function createObsidianURI(
   noteData: NoteData,
   settings: Settings
 ): string {
-  const encodedFilename = encodeURIComponent(noteData.filename);
   const encodedData = encodeURIComponent(noteData.content);
 
-  let uri = `obsidian://new?name=${encodedFilename}&content=${encodedData}`;
-
-  // Add vault parameter if specified
-  if (settings.vault) {
-    uri += `&vault=${encodeURIComponent(settings.vault)}`;
-  }
-
-  // Add file parameter for folder path if specified
-  if (settings.folder) {
-    const folderPath = settings.folder.replace(/\/$/, ""); // Remove trailing slash
-    const fullPath = `${folderPath}/${noteData.filename}`;
-    uri = `obsidian://new?file=${encodeURIComponent(
-      fullPath
-    )}&content=${encodedData}`;
+  if (settings.useDailyNote) {
+    // Daily note URI - only use content, and vault parameters
+    // Will always append to daily note location
+    // Cannot override location. Cannot duplicate daily note.
+    let uri = `obsidian://daily?content=${encodedData}`;
+    // Add vault parameter if specified
     if (settings.vault) {
       uri += `&vault=${encodeURIComponent(settings.vault)}`;
     }
-  }
+    return uri;
+  } else {
+    // Regular note URI - use name/file, content, append, and vault parameters
+    const encodedFilename = encodeURIComponent(noteData.filename);
+    let uri = `obsidian://new?name=${encodedFilename}&content=${encodedData}`;
 
-  return uri;
+    // Add append flag if specified
+    if (settings.appendToExisting) {
+      uri += "&append=true";
+    }
+
+    // Add vault parameter if specified
+    if (settings.vault) {
+      uri += `&vault=${encodeURIComponent(settings.vault)}`;
+    }
+
+    // Add file parameter for folder path if specified
+    if (settings.folder) {
+      const folderPath = settings.folder.replace(/\/$/, ""); // Remove trailing slash
+      const fullPath = `${folderPath}/${noteData.filename}`;
+      uri = `obsidian://new?file=${encodeURIComponent(
+        fullPath
+      )}&content=${encodedData}`;
+      if (settings.appendToExisting) {
+        uri += "&append=true";
+      }
+      if (settings.vault) {
+        uri += `&vault=${encodeURIComponent(settings.vault)}`;
+      }
+    }
+
+    return uri;
+  }
 }
 
 // Extract video data from active tab
@@ -299,16 +358,50 @@ export async function extractVideoDataFromTab(): Promise<VideoData | null> {
 
     console.log("✅ On YouTube, executing script...");
 
-    const results = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: extractVideoDataInline,
-    });
+    // Start both video data extraction and transcript fetching in parallel
+    const [results, settings] = await Promise.all([
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: extractVideoDataInline,
+      }),
+      loadSettings(),
+    ]);
 
     console.log("📊 Script execution results:", results);
 
     if (results && results[0]?.result) {
-      console.log("✅ Video data extracted:", results[0].result);
-      return results[0].result as VideoData;
+      const videoData = results[0].result as VideoData;
+      console.log("✅ Video data extracted:", videoData);
+
+      // Extract video ID and fetch transcript in parallel
+      const videoId = extractVideoIdFromUrl(videoData.url);
+
+      if (videoId) {
+        try {
+          console.log("🎤 Fetching transcript in parallel...");
+          const transcript = await getTranscript(
+            videoId,
+            videoData.currentTime,
+            {
+              defaultDuration: settings.transcriptDuration,
+            }
+          );
+
+          videoData.transcript = transcript;
+          console.log(
+            "✅ Transcript fetched:",
+            transcript ? "Available" : "Not available"
+          );
+        } catch (error) {
+          console.error("💥 Error fetching transcript:", error);
+          videoData.transcript = "";
+        }
+      } else {
+        console.log("❌ Could not extract video ID from URL");
+        videoData.transcript = "";
+      }
+
+      return videoData;
     }
 
     console.log("❌ No results from script execution");

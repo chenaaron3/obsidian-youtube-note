@@ -20,7 +20,8 @@ A Chrome extension that creates notes in Obsidian from YouTube videos using the 
 ### 🎥 YouTube Integration
 
 - **Automatic Data Extraction**: Gets video title, timestamp, URL, author, and description
-- **Configurable Templates**: Customize note templates with variables like `{{title}}`, `{{url}}`, `{{date}}`, `{{timestamp}}`, `{{totalTime}}`, `{{currentTime}}`, `{{author}}`, `{{published}}`, `{{description}}`, and `{{video}}`
+- **Transcript Support**: Automatically fetches and includes transcript segments from the last 30 seconds of video playback
+- **Configurable Templates**: Customize note templates with variables like `{{title}}`, `{{url}}`, `{{date}}`, `{{timestamp}}`, `{{totalTime}}`, `{{currentTime}}`, `{{author}}`, `{{published}}`, `{{description}}`, `{{video}}`, and `{{transcript}}`
 - **Video Embedding**: Automatically embeds YouTube videos with timestamp support
 - **Obsidian Integration**: Direct integration with Obsidian using the Advanced URI plugin
 - **Modern UI**: Beautiful React-based popup interface for clipper mode
@@ -121,22 +122,31 @@ Use these variables in your note template:
 - `{{timestamp}}` - Current video timestamp (MM:SS)
 - `{{totalTime}}` - Total video duration (MM:SS)
 - `{{currentTime}}` - Current time in seconds
+- `{{author}}` - Video author/channel name
+- `{{published}}` - Video publication date
+- `{{description}}` - Video description
 - `{{video}}` - Embedded YouTube video with timestamp
+- `{{transcript}}` - Transcript from the last 30 seconds (only shown if available)
 
 ### Default Template
 
 ```markdown
 # {{title}}
 
-**Timestamp:** {{timestamp}} / {{totalTime}}
-**URL:** {{url}}
-**Date:** {{date}}
+**Source:** {{url}}
+**Author:** {{author}}
+**Published:** {{published}}
+**Timestamp:** {{timestamp}}
 
-## Video
+## Notes
 
 {{video}}
 
-## Notes
+## Description
+
+{{description}}
+
+{{transcript}}
 ```
 
 ### Vault & Folder Settings
@@ -181,6 +191,16 @@ The extension uses the Advanced URI plugin to create notes in Obsidian.
 ### 🎥 Video Embedding
 
 Both modes include embedded YouTube videos that start at the exact timestamp where you paused. This allows you to watch the video directly within Obsidian!
+
+### 📝 Transcript Support
+
+The extension automatically fetches and includes transcript segments from the last 30 seconds of video playback:
+
+- **Automatic Detection**: Only shows transcript section if transcript is available for the video
+- **Smart Filtering**: Gets only the transcript segments from the last 30 seconds from your current position
+- **Formatted Display**: Shows timestamps and text in a readable format
+- **Language Support**: Defaults to English, but can be configured for other languages
+- **Error Handling**: Gracefully handles videos without transcripts or API failures
 
 ### Note Format
 

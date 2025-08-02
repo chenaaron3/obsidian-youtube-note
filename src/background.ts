@@ -1,14 +1,12 @@
 // Background script for Obsidian Note Creator Chrome Extension
-import {
-    createNoteData, createObsidianURI, extractVideoDataFromTab, loadSettings
-} from './utils.js';
+import { extractVideoDataFromTab } from './utils.js';
 
 // Listen for the hotkey command
 chrome.commands.onCommand.addListener(async (command) => {
   console.log("🎯 Command received:", command);
 
   if (command === "quick-clip") {
-    await createObsidianNote();
+    await openClipperMenuInLoadingMode();
   } else if (command === "open-clipper") {
     await openClipperMenu();
   }
@@ -34,86 +32,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 });
 
-async function createObsidianNote() {
-  try {
-    console.log("🚀 Starting note creation...");
-
-    // Extract video data from active tab
-    const videoData = await extractVideoDataFromTab();
-
-    if (videoData) {
-      console.log("✅ Successfully extracted video data:", videoData);
-
-      // Load settings and create note data
-      const settings = await loadSettings();
-      const noteData = createNoteData(videoData, settings);
-
-      console.log("📄 Final note data:", {
-        filename: noteData.filename,
-        noteDataLength: noteData.content.length,
-      });
-
-      // Create note directly
-      await createNoteWithURI(noteData.filename, noteData.content);
-    } else {
-      console.log(
-        "🌐 Not on YouTube or could not extract data, using default content"
-      );
-
-      // Create default note for non-YouTube pages
-      const defaultContent = `# Web Page Note
-
-**URL:** ${
-        (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
-          ?.url || "Unknown"
-      }
-**Title:** ${
-        (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
-          ?.title || "Unknown Page"
-      }
-**Date:** ${new Date().toISOString().split("T")[0]}
-
-## Notes
-
-[Your notes here]
-
----
-*Created by Obsidian Note Creator Extension*`;
-
-      await createNoteWithURI("note.md", defaultContent);
-    }
-  } catch (error) {
-    console.error("💥 Error creating note:", error);
-    console.error("💥 Error stack:", (error as Error).stack);
-
-    // Fallback to basic note creation
-    try {
-      const tabs = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
-      });
-      if (tabs[0]) {
-        const fallbackContent = `# Error Note
-
-**URL:** ${tabs[0].url || "Unknown"}
-**Title:** ${tabs[0].title || "Unknown Page"}
-**Date:** ${new Date().toISOString().split("T")[0]}
-
-## Notes
-
-Error occurred while creating note.
-
----
-*Created by Obsidian Note Creator Extension*`;
-
-        await createNoteWithURI("error-note.md", fallbackContent);
-      }
-    } catch (fallbackError) {
-      console.error("💥 Fallback also failed:", fallbackError);
-    }
-  }
-}
-
 // Function to open clipper menu (popup)
 async function openClipperMenu() {
   try {
@@ -125,9 +43,17 @@ async function openClipperMenu() {
     });
 
     if (tab.id && tab.url?.includes("youtube.com")) {
-      // Open the popup programmatically
-      await chrome.action.openPopup();
-      console.log("✅ Clipper menu opened");
+      try {
+        // Open the popup programmatically
+        await chrome.action.openPopup();
+        console.log("✅ Clipper menu opened");
+      } catch (popupError) {
+        console.warn("⚠️ Could not open popup programmatically:", popupError);
+        showNotification(
+          "Could not open popup. Please click the extension icon manually.",
+          "error"
+        );
+      }
     } else {
       showNotification(
         "Please navigate to a YouTube video to use the clipper",
@@ -140,71 +66,49 @@ async function openClipperMenu() {
   }
 }
 
-// Direct Obsidian launch function (like official Web Clipper)
-async function createNoteWithURI(filename: string, content: string) {
+// Function to open clipper menu in loading mode (for quick-clip command)
+async function openClipperMenuInLoadingMode() {
   try {
-    console.log("🔗 Creating note with direct Obsidian launch...");
+    console.log("🎯 Opening clipper menu in loading mode...");
 
-    // Load settings and create URI
-    const settings = await loadSettings();
-    const noteData = { filename, content };
-    const uri = createObsidianURI(noteData, settings);
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
 
-    console.log("🔗 Obsidian URI:", uri);
+    console.log("📋 Current tab:", {
+      id: tab?.id,
+      url: tab?.url,
+      title: tab?.title,
+    });
 
-    // Use the same mechanism as official Web Clipper
-    console.log("🚀 Launching Obsidian with direct assignment...");
+    if (tab.id && tab.url?.includes("youtube.com")) {
+      // Store a flag to indicate loading mode
+      await chrome.storage.local.set({ popupLoadingMode: true });
+      console.log("💾 Loading mode flag set");
 
-    // This is the key: direct window.location assignment
-    // The official Web Clipper uses this approach
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tabs[0]?.id) {
-      await chrome.scripting.executeScript({
-        target: { tabId: tabs[0].id },
-        func: (obsidianUri: string) => {
-          // Create a temporary link and click it
-          const link = document.createElement("a");
-          link.href = obsidianUri;
-          link.style.display = "none";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-        },
-        args: [uri],
-      });
-    }
+      // Small delay to ensure storage is set before opening popup
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
-    showNotification("✅ Note created successfully!", "success");
-  } catch (error) {
-    console.error("💥 Error with direct launch:", error);
-
-    // Fallback to tab creation method
-    console.log("🔄 Falling back to tab creation...");
-    try {
-      const settings = await loadSettings();
-      const noteData = { filename, content };
-      const uri = createObsidianURI(noteData, settings);
-
-      const tabs = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
-      });
-      if (tabs[0]?.id) {
-        chrome.tabs.create({ url: uri, active: false }, (tab) => {
-          console.log("📄 Created fallback tab:", tab.id);
-          if (tab.id !== undefined) {
-            setTimeout(() => {
-              chrome.tabs.remove(tab.id as number);
-              console.log("🗑️ Closed fallback tab");
-            }, 100);
-          }
-        });
+      try {
+        // Try to open the popup programmatically
+        console.log("🔧 Attempting to open popup...");
+        await chrome.action.openPopup();
+        console.log("✅ Clipper menu opened in loading mode");
+      } catch (popupError) {
+        console.warn("⚠️ Could not open popup programmatically:", popupError);
+        // Fail silently - user can click the extension icon manually
       }
-      showNotification("📝 Note created with fallback method", "info");
-    } catch (fallbackError) {
-      console.error("💥 Fallback also failed:", fallbackError);
-      showNotification("❌ Failed to create note", "error");
+    } else {
+      console.log("❌ Not on YouTube page:", tab?.url);
+      showNotification(
+        "Please navigate to a YouTube video to use the clipper",
+        "error"
+      );
     }
+  } catch (error) {
+    console.error("💥 Error opening clipper menu in loading mode:", error);
+    showNotification("Error opening clipper menu", "error");
   }
 }
 

@@ -10,7 +10,8 @@
         "scripting"
     ],
     "host_permissions": [
-        "*://*.youtube.com/*"
+        "*://*.youtube.com/*",
+        "https://podsearch-eosin.vercel.app/*"
     ],
     "web_accessible_resources": [
         {
